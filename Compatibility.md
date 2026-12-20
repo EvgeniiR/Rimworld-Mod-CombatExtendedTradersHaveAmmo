@@ -21,7 +21,9 @@ The mod reads the results of `ThingSetMaker_TraderStock.Generate(ThingSetMakerPa
 
 CE's `Defs/Ammo/HighCaliber/50BMG.xml` gives FMJ a mass of 0.118 kg and bulk of 0.14 per round. A default 1,000-round batch weighs 118 kg. At the maximum ammo multiplier two independent batches of 5,000 FMJ rounds would weigh 1,180 kg. Repeated guns now share a target. With 12 kg free, a carrier can take 101 of those rounds. The mod uses the smaller of RimWorld’s and CE’s remaining weight allowances when both are available. CE still tracks bulk, which can exceed capacity without preventing extra stock.
 
-If several ammo types are missing, the mod tries one round of each first, then fills ammo, extra weapons and general goods in that order. Carriers at their weight limit can arrive without extra rounds. Original cargo can already exceed capacity, and other mods can add weight later. This mod never deletes pre-existing cargo to correct those cases.
+`AmmoAllocation` divides the available kilograms in proportion to the missing weight of each requested ammo type. It allows for one round per type where possible, scales the rest by a common fraction and rounds up the largest fractional remainders that fit. If even one of each will not fit, a missing ammo set gets priority over extra variants and top-ups. A shared round counts once across all weapons. It estimates weight from each def and rechecks the generated item's weight on each carrier. When the remaining space is split across animals, only types that can still fit on an individual animal compete for it. Extra weapons and ordinary goods follow ammo.
+
+The mod leaves existing cargo and the number of pack animals unchanged. A carrier already at its weight limit can arrive without extra rounds. Other mods can add weight later.
 
 ### Compatibility boundaries
 
@@ -52,6 +54,12 @@ Used an isolated copy of RimWorld 1.7.5028 in headless mode, with Harmony 3.0.0.
 - Separately tested 15 visitors at maximum stock settings with one M16A4 with a launcher or one Hécate II, plus 100 silver. All 15 received ammo, including five who already exceeded their CE bulk allowance. All 15 visitors and both test caravans stayed within their weight limits.
 - Generated fresh saves with the previous Workshop DLL. Loading the saves with the updated mod preserved the settlement stock by ID, def and count, plus the saved slider values. A forced restock generated new merchandise.
 - With The Generic Ammo Experience enabled, the first scan missed ammo for 14 of 27 weapons. After fixing the fallback, a new scan matched 29 of 29. Targeted checks covered three bows, a crossbow, a musket, a charge rifle and an RPG. The caravan successfully bought 20 arrows. With the CE ammo system off, a rifle and its launcher generated no extra ammo.
+
+### Proportional ammo checks
+
+- Replayed the recorded ammo requests and per-animal weight allowances of 100 combat suppliers with the new allocation code using test doubles and CE item masses. The number of caravans with exactly one matching round for at least one primary weapon fell from 50 to 1. The remaining case was an RPG round. The same 13 caravans had no free weight. A caravan with 37.83 kg free went from 2,000 rounds of 5.56×45, 15 of 7.62×39 and 2 of 7.62×54R to 418, 418 and 416 respectively.
+- Generated 500 fresh caravans in headless RimWorld 1.7.5041 with CE, CE Guns and CE Attachments. The first 400 used default settings. The other 100 used 2× for general goods, weapons and ammo. No pack animals were added. None of the 2,250 carriers became overweight or had an existing overload increased. In six groups spawned on the map, the trader's goods matched the ammunition carried by the animals.
+- At default settings, 82 of 100 combat suppliers had capacity and all 82 received extra ammo. Four had just one RPG round. One had 0.628 kg free and could take lighter rounds but no 2.8 kg RPG round. In the 2× group, 23 of 25 combat suppliers had capacity and received extra ammo. These independent samples cannot measure the effect of changing multipliers.
 
 ### Release checks in RimWorld 1.6
 

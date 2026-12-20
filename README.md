@@ -9,6 +9,7 @@ Load [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077
 - Newly generated stock includes matching CE ammunition when available. Guns sharing a calibre share the supply. Secondary barrels can request a different calibre.
 - The mod tops up existing ammo. The default target is 200% of a base batch, usually 10% of the ammo stack limit before the multiplier. A 5,000-round stack limit gives a target of 1,000 rounds. A trader who already has 700 gets up to 300 more.
 - Extra goods for visitors and pack animals are limited by remaining weight in kilograms. CE bulk can exceed capacity. Existing cargo stays intact. Settlements and orbital traders have no pawn carrying limit.
+- When weight is tight, each ammo type gets roughly the same fraction of its missing stock. For example, a trader missing 1,000 rifle rounds and 500 pistol rounds can bring about 500 and 250 if half their total weight fits. Caravans keep their original pack animals.
 - Weapon and general stock default to 100%. Higher weapon settings keep the original item and roll quality separately for each extra weapon. General stock applies to stacks of ordinary goods, including silver.
 - The default price factors are 100% for weapons and 300% for ammo. They apply to purchases by the player. Set both to 100% to leave prices to the game and other mods.
 

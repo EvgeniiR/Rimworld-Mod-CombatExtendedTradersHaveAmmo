@@ -11,12 +11,14 @@ namespace CombatExtendedTradersHaveAmmo
         internal readonly ThingDef Def;
         internal readonly ThingDef Stuff;
         internal readonly int Count;
+        internal readonly bool CoversMissingSet;
 
-        internal StockRequest(ThingDef def, int count, ThingDef stuff = null)
+        internal StockRequest(ThingDef def, int count, ThingDef stuff = null, bool coversMissingSet = false)
         {
             Def = def;
             Count = count;
             Stuff = stuff;
+            CoversMissingSet = coversMissingSet;
         }
     }
 
@@ -144,7 +146,8 @@ namespace CombatExtendedTradersHaveAmmo
                 if (current >= target)
                     continue;
 
-                plan.Add(new StockRequest(ammo, target - (int)current));
+                plan.Add(new StockRequest(ammo, target - (int)current,
+                    coversMissingSet: i == 0 && current == 0));
                 rounds[ammo] = target;
             }
         }

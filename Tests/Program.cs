@@ -37,7 +37,7 @@ static class Program
         RuntimeHelpers.RunClassConstructor(typeof(HarmonyPatcher).TypeHandle);
         if (args.Length > 0) WeaponData.Check(args[0]);
         foreach (Action test in new Action[] { Legacy, Stock, Ammo, GenericAmmo, Secondary, Pricing, Visitor,
-            Caravan, HeavyAmmo, Constraints, Recovery, OtherMod })
+            Caravan, ProportionalAmmo, CaravanAmmoMix, AmmoCapacity, HeavyAmmo, Constraints, Recovery, OtherMod })
         {
             CombatExtendedTradersHaveAmmoMod.Settings = new();
             test();
@@ -175,7 +175,8 @@ static class Program
         incident.TryConvertOnePawnToSmallTrader(new() { visitor });
         var loaded = visitor.inventory.Added;
         Check(loaded.All(x => x.def is AmmoDef) && loaded.Sum(x => x.stackCount) == 80 &&
-            loaded.Any(x => x.def == second), "CE weight must apply even when bulk is exhausted");
+            loaded.Where(x => x.def == second).Sum(x => x.stackCount) == 40,
+            "equal shares despite exhausted CE bulk");
         var overloaded = Trader(0);
         new IncidentWorker_VisitorGroup(() => Generator.Generate(Parms, stock))
             .TryConvertOnePawnToSmallTrader(new() { overloaded });
@@ -198,6 +199,95 @@ static class Program
         Check(stock.Count == 1 && !trader.inventory.Added.Any() && !guard.inventory.Added.Any() &&
             first.inventory.Added.Sum(x => x.stackCount) == 8 &&
             second.inventory.Added.Sum(x => x.stackCount) == 16, "split by remaining mass");
+    }
+
+    static Dictionary<ThingDef, int> LoadAmmo(List<StockRequest> plan, params float[] free)
+    {
+        var party = new List<Pawn>();
+        var cargo = new PawnCargo(party, true);
+        try
+        {
+            party.Add(Trader(100));
+            foreach (float kg in free)
+                party.Add(new Pawn { Role = TraderCaravanRole.Carrier, Free = kg });
+            Check(PawnCargo.Defer(Parms, plan), "defer cargo");
+            cargo.Load();
+            Check(party.Count == free.Length + 1 && !party[0].inventory.Added.Any(), "changed carriers");
+            foreach (var p in party.Skip(1))
+                Check(p.inventory.Added.Sum(t => t.stackCount * t.def.Mass) <= Math.Max(0, p.Free) + 0.0001,
+                    "overloaded carrier");
+            return party.SelectMany(p => p.inventory.Added).GroupBy(t => t.def)
+                .ToDictionary(g => g.Key, g => g.Sum(t => t.stackCount));
+        }
+        finally { cargo.Close(); }
+    }
+
+    static void ProportionalAmmo()
+    {
+        var light = new AmmoDef { defName = "light", Mass = 0.0625f, stackLimit = 5000 };
+        var heavy = new AmmoDef { defName = "heavy", Mass = 0.25f, stackLimit = 5000 };
+        var stock = new List<Thing> { Gun(light), Gun(heavy), Gun(light), new(heavy, 500) };
+        var plan = StockPlan.Create(stock, Parms, Settings);
+        // 1,000 light and 500 missing heavy rounds weigh 187.5 kg. Half fits.
+        var loaded = LoadAmmo(plan, -10, 30, 63.75f);
+        Check(loaded[light] == 500 && loaded[heavy] == 250, "proportional top-up");
+        plan.Reverse();
+        loaded = LoadAmmo(plan, 93.75f);
+        Check(loaded[light] == 500 && loaded[heavy] == 250, "stock order bias");
+        loaded = LoadAmmo(plan, 200);
+        Check(loaded[light] == 1000 && loaded[heavy] == 500, "uncapped top-up");
+
+        var parms = Parms;
+        parms.maxTotalMass = 93.75f + 15 + 125; // includes original guns and rounds
+        var visitor = Trader(300);
+        new IncidentWorker_VisitorGroup(() => Generator.Generate(parms, stock))
+            .TryConvertOnePawnToSmallTrader(new() { visitor });
+        Check(visitor.inventory.Added.Single(t => t.def == light).stackCount == 500 &&
+            visitor.inventory.Added.Single(t => t.def == heavy).stackCount == 250, "generator mass budget");
+    }
+
+    static void CaravanAmmoMix()
+    {
+        // A recorded combat supplier had 37.83 kg left on one of five muffalo.
+        var weights = new[] { .013f, .013f, .239f, 2.2f, .017f, .013f, .25f, .022f, .026f };
+        var counts = new[] { 1000, 1000, 44, 20, 1000, 1000, 53, 1000, 1000 };
+        var plan = weights.Select((mass, i) => new StockRequest(
+            new AmmoDef { Mass = mass, defName = "ammo" + i, stackLimit = 5000 }, counts[i])).ToList();
+        var loaded = LoadAmmo(plan, -421.908f, 37.83f, -483.379f, -204.982f, -62.626f);
+        foreach (var req in plan)
+            Check(Math.Abs(loaded[req.Def] / (double)req.Count - 0.21) < 0.06, "starved calibre");
+        plan.Reverse();
+        var reverse = LoadAmmo(plan, 37.83f);
+        Check(loaded.All(kv => reverse[kv.Key] == kv.Value), "reversed caravan");
+    }
+
+    static void AmmoCapacity()
+    {
+        var heavy = new AmmoDef { Mass = 1, stackLimit = 100 };
+        var other = new AmmoDef { Mass = .125f, stackLimit = 100 };
+        var goods = new ThingDef { Mass = .125f, stackLimit = 100 };
+        var plan = new List<StockRequest> { new(heavy, 100), new(Round, 100), new(other, 100), new(goods, 5) };
+        var loaded = LoadAmmo(plan, .5f, .5f);
+        Check(loaded.Count == 2 && loaded[Round] == 4 && loaded[other] == 4, "unsplittable heavy round");
+        loaded = LoadAmmo(plan, 1, .5f, .5f, .5f);
+        Check(loaded[heavy] == 1 && loaded[Round] == 6 && loaded[other] == 6 && !loaded.ContainsKey(goods),
+            "use leftover space for ammunition");
+        loaded = LoadAmmo(plan, 1.25f);
+        Check(loaded[heavy] == 1 && loaded[Round] == 1 && loaded[other] == 1, "one round per type");
+        loaded = LoadAmmo(plan, 1);
+        Check(loaded.Count == 2 && loaded[Round] + loaded[other] == 8, "tight budget");
+        Check(LoadAmmo(plan, -2, 0).Count == 0, "already overloaded");
+
+        // At 120 g, two 5.45 variants would crowd out the 12-gauge round.
+        var variants = Enumerable.Range(0, 6).Select(i => new AmmoDef
+            { defName = "variant" + i, Mass = .011f, stackLimit = 5000 }).ToArray();
+        var shell = new AmmoDef { Mass = .059f, stackLimit = 5000 };
+        var slug = new AmmoDef { Mass = .042f, stackLimit = 5000 };
+        var rimfire = new AmmoDef { Mass = .003f, stackLimit = 5000 };
+        var stock = new List<Thing> { Gun(variants), Gun(shell), Gun(slug), Gun(rimfire) };
+        loaded = LoadAmmo(StockPlan.Create(stock, Parms, Settings), .1199951f);
+        Check(loaded[shell] == 1 && loaded[slug] == 1 && loaded[rimfire] >= 1 &&
+            variants.Count(a => loaded.ContainsKey(a)) == 1, "missing calibre before second variant");
     }
 
     static void HeavyAmmo()

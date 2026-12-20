@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CombatExtended;
 using HarmonyLib;
 using RimWorld;
@@ -69,10 +70,11 @@ namespace CombatExtendedTradersHaveAmmo
                         carriers.Add(new Carrier(pawn));
                 }
 
-                if (carriers.Count == 0)
+                if (!carriers.Any(c => c.Free > 0))
                     return;
-
-                StockDelivery.Generate(parms, PrioritizeAmmo(), item =>
+                var cargo = AmmoAllocation.Plan(plan, parms.maxTotalMass,
+                    () => (carriers.Sum(c => c.Free), carriers.Max(c => c.Free)));
+                StockDelivery.Generate(parms, cargo, item =>
                 {
                     float mass = item.GetStatValue(StatDefOf.Mass);
                     foreach (var carrier in carriers)
@@ -87,32 +89,11 @@ namespace CombatExtendedTradersHaveAmmo
             }
         }
 
-        private List<StockRequest> PrioritizeAmmo()
-        {
-            // Give each ammo type a chance before filling the first heavy stack.
-            // StockPlan puts ammunition before extra weapons and general goods.
-            if (plan.Count < 2 || !(plan[1].Def is AmmoDef))
-                return plan;
-
-            var cargo = new List<StockRequest>();
-            foreach (var request in plan)
-                if (request.Def is AmmoDef)
-                    cargo.Add(new StockRequest(request.Def, 1));
-
-            foreach (var request in plan)
-            {
-                if (!(request.Def is AmmoDef))
-                    cargo.Add(request);
-                else if (request.Count > 1)
-                    cargo.Add(new StockRequest(request.Def, request.Count - 1));
-            }
-            return cargo;
-        }
-
         private sealed class Carrier
         {
             private readonly Pawn pawn;
             private double massLeft;
+            public double Free => massLeft > 0 ? massLeft : 0;
 
             internal Carrier(Pawn pawn)
             {

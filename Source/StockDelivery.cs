@@ -11,7 +11,7 @@ namespace CombatExtendedTradersHaveAmmo
         // Bound work even if another mod supplies an enormous virtual stack.
         private const int MaxExtraStacks = 1024;
 
-        internal static void Generate(ThingSetMakerParams parms, List<StockRequest> plan,
+        internal static void Generate(ThingSetMakerParams parms, IEnumerable<StockRequest> plan,
             Func<Thing, bool> deliver)
         {
             int remaining = MaxExtraStacks;
@@ -23,6 +23,8 @@ namespace CombatExtendedTradersHaveAmmo
                     def.MadeFromStuff || def.HasComp(typeof(CompQuality)) ? 1 : def.stackLimit;
                 for (int left = request.Count; left > 0; )
                 {
+                    if (massLeft <= 0)
+                        return;
                     if (remaining-- <= 0)
                     {
                         Log.WarningOnce($"[CE Traders] Extra stock capped at {MaxExtraStacks} stacks.", 173806422);

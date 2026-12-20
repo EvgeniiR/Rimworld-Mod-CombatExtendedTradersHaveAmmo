@@ -66,6 +66,7 @@ namespace Verse
         public ThingCategory category;
         public EquipmentType equipmentType;
         public Tradeability tradeability = Tradeability.All;
+        public float GetStatValueAbstract(string stat) => stat == StatDefOf.Mass ? Mass : Bulk;
         public bool HasComp(Type t) => equipmentType == EquipmentType.Primary;
     }
     public class Thing(ThingDef def = null, int count = 1)
