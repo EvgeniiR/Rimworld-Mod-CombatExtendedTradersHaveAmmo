@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <OutputPath>../Assemblies/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SteamApps Condition="'$(SteamApps)' == ''">$(HOME)/.steam/debian-installation/steamapps</SteamApps>
+    <WorkshopDir Condition="'$(WorkshopDir)' == ''">$(SteamApps)/workshop/content/294100</WorkshopDir>
+    <CombatExtendedDir Condition="'$(CombatExtendedDir)' == ''">$(WorkshopDir)/2890901044</CombatExtendedDir>
+    <HarmonyDir Condition="'$(HarmonyDir)' == ''">$(WorkshopDir)/2009463077/1.6</HarmonyDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" PrivateAssets="all" />
+    <Reference Include="CombatExtended" HintPath="$(CombatExtendedDir)/Assemblies/CombatExtended.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(HarmonyDir)/Assemblies/0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>
