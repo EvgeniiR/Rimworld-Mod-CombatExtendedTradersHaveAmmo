@@ -1,6 +1,6 @@
 # Combat Extended Traders Have Ammo
 
-[RimWorld 1.6 Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3578450345) · [Compatibility and test notes](Compatibility.md)
+[Steam Workshop · RimWorld 1.6 and 1.7](https://steamcommunity.com/sharedfiles/filedetails/?id=3578450345) · [Compatibility and test notes](Compatibility.md)
 
 Load [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077), [Combat Extended](https://steamcommunity.com/sharedfiles/filedetails/?id=2890901044), then this mod. Enable only one copy of the mod.
 

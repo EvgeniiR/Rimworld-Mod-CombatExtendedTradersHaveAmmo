@@ -45,7 +45,9 @@ Compiled against RimWorld 1.6.4871 reference assemblies, Combat Extended 16.7.4.
 
 ### Local in-game checks
 
-Used an isolated copy of RimWorld 1.7.5028 in headless mode, with Harmony 3.0.0.0-rc.11, CE 16.7.4.0, CE Guns, CE Attachments and a temporary test component. The component exercised the game methods directly. The game flagged the 1.6 mods as incompatible. CE logged GPU texture read errors in headless mode. These runs did not verify rendering, the live 1.6 runtime or the four economy mods above.
+RimWorld 1.7.5041 recognised this mod as compatible with the updated version list. The same DLL loaded all six Harmony patches, generated rifle and underbarrel ammunition, and supplied five combat caravans. The installed versions of CE 16.7.4.0, CE Guns and CE Attachments still declared only up to RimWorld 1.6 and showed their own warnings.
+
+Earlier checks used an isolated copy of RimWorld 1.7.5028 in headless mode, with Harmony 3.0.0.0-rc.11, CE 16.7.4.0, CE Guns, CE Attachments and a temporary test component. The component exercised the game methods directly. CE logged GPU texture read errors in headless mode. These runs did not verify rendering, the live 1.6 runtime or the four economy mods above.
 
 - Scanned all 16 loaded trader kinds using the standard stock maker before pawn cargo limits. In the final run with standard CE ammo all 30 ammo-using weapons had matching stock. Tested the actual ship, settlement, visitor and caravan paths separately with a controlled selection of weapons.
 - Confirmed that a player caravan received 20 rounds from a settlement and that both inventories and the silver balance changed. Verified the orbital trader's buy multiplier, sell price and tooltips. Tested primary and underbarrel ammo on the M16A4.

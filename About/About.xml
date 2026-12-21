@@ -3,6 +3,7 @@
   <author>EvgeniiR</author>
   <supportedVersions>
     <li>1.6</li>
+    <li>1.7</li>
   </supportedVersions>
   <packageId>evgeniir.ce.tradersammo</packageId>
   <modDependencies>
@@ -45,7 +46,7 @@ Default settings:
 Note: traders refresh their stock every 30 in-game days, so changes to settings may take time to appear.
 
 === Compatibility
-Compatible with RimWorld 1.6 + Combat Extended. The mod should work with any trading mods, as well as with mods that add Combat Extended weapons.
+Compatible with RimWorld 1.6 and 1.7 + Combat Extended. The mod should work with any trading mods, as well as with mods that add Combat Extended weapons.
 
 Safe to add or remove from existing saves.
   </description>
